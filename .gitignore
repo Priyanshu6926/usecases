@@ -23,3 +23,13 @@ yarn-debug.log*
 yarn-error.log*
 logs/
 *.log
+
+# Python caches & test/mutation artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+mutants/
+
+# Agent / tooling local state
+.kilo/

@@ -393,6 +393,9 @@ All experiments conducted within this repository are documented with formal acad
 | **06** | **DiM** | Google AdWords Search Campaign & AdSense | Google Ads (`AW-16010423075`), SERP Previews, CPC/AdSense Hub | [`EXPERIMENT_06_REPORT.md`](file:///Users/priyanshu/Desktop/Projects/usecases/EXPERIMENT_06_REPORT.md) |
 | **07** | **STQA**| Usability & Accessibility Testing | Google Lighthouse 13.5.0, 100/100 A11y, Core Web Vitals | [`EXPERIMENT_07_REPORT.md`](file:///Users/priyanshu/Desktop/Projects/usecases/EXPERIMENT_07_REPORT.md) |
 | **08** | **DiM** | AI-Based Customer Persona Generation | StandardScaler, K-Means (K=5), Silhouette (0.464), Persona Profiling | [`EXPERIMENT_08_REPORT.md`](file:///Users/priyanshu/Desktop/Projects/usecases/EXPERIMENT_08_REPORT.md) |
+| **08** | **STQA**| Case Study on SQA Models (TQM & Six Sigma) | Comparative Analysis, Deming PDCA, DMAIC/DMADV, CMMI | [`EXPERIMENT_08_STQA_REPORT.md`](file:///Users/priyanshu/Desktop/Projects/usecases/EXPERIMENT_08_STQA_REPORT.md) |
+| **09** | **STQA**| Software Quality Management & Statistical Process Control | Shewhart c-Chart, 3-Sigma Limits, Poisson Distribution, Python SPC | [`EXPERIMENT_09_STQA_REPORT.md`](file:///Users/priyanshu/Desktop/Projects/usecases/EXPERIMENT_09_STQA_REPORT.md) |
+
 
 ---
 
@@ -421,6 +424,8 @@ usecases/
 │   └── run_service.sh               # 1-click startup shell script (Port 8001)
 │
 ├── weather_analytics.py             # Core meteorological math, heat index & risk engine
+├── spc_quality_control.py           # Statistical Process Control (SPC) c-chart calculation & plotting engine
+├── spc_control_chart.png            # High-resolution 300 DPI Shewhart c-chart visualization artifact
 ├── mutation_runner.py               # Custom AST mutation testing runner (100% score)
 ├── security_scanner.py              # SAST security vulnerability scanner
 ├── run_usability_audit.py           # Automated Google Lighthouse audit execution script

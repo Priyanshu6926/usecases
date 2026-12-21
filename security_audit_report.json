@@ -1,13 +1,13 @@
 {
-  "timestamp": "2026-10-02T22:34:43.686119",
+  "timestamp": "2026-12-21T21:54:33.690652",
   "target": "HeatAware AI Web Application",
   "scanner": "Open-Source Web Security & DAST/SAST Testing Engine (ZAP / Bandit / OWASP compliant)",
   "summary": {
-    "total_checks": 21,
-    "passed": 16,
-    "failed": 5,
+    "total_checks": 13,
+    "passed": 13,
+    "failed": 0,
     "warnings": 0,
-    "risk_score": "HIGH"
+    "risk_score": "LOW / SECURE"
   },
   "findings": [
     {
@@ -22,65 +22,11 @@
     {
       "category": "Cross-Site Scripting (XSS)",
       "test_id": "SEC-XSS-01",
-      "title": "DOM Sink Detected in js/monitoring.js:99",
-      "severity": "MEDIUM",
-      "status": "FAILED",
-      "details": "Detected pattern: Direct innerHTML Assignment (XSS Sink) -> Line 99: `container.innerHTML = ''; // Clear loading spinner...`",
-      "remediation": "Ensure user-supplied variables are sanitized with DOMPurify or use textContent / document.createElement for dynamic content."
-    },
-    {
-      "category": "Cross-Site Scripting (XSS)",
-      "test_id": "SEC-XSS-01",
-      "title": "DOM Sink Detected in js/monitoring.js:119",
-      "severity": "MEDIUM",
-      "status": "FAILED",
-      "details": "Detected pattern: Direct innerHTML Assignment (XSS Sink) -> Line 119: `card.innerHTML = `...`",
-      "remediation": "Ensure user-supplied variables are sanitized with DOMPurify or use textContent / document.createElement for dynamic content."
-    },
-    {
-      "category": "Cross-Site Scripting (XSS)",
-      "test_id": "SEC-XSS-01",
-      "title": "DOM Sink Detected in js/advisories.js:183",
-      "severity": "MEDIUM",
-      "status": "FAILED",
-      "details": "Detected pattern: Direct innerHTML Assignment (XSS Sink) -> Line 183: `outputContainer.innerHTML = '';...`",
-      "remediation": "Ensure user-supplied variables are sanitized with DOMPurify or use textContent / document.createElement for dynamic content."
-    },
-    {
-      "category": "Cross-Site Scripting (XSS)",
-      "test_id": "SEC-XSS-01",
-      "title": "DOM Sink Detected in js/advisories.js:196",
-      "severity": "MEDIUM",
-      "status": "FAILED",
-      "details": "Detected pattern: Direct innerHTML Assignment (XSS Sink) -> Line 196: `outputContainer.innerHTML = parseMarkdownSimple(nextChunk);...`",
-      "remediation": "Ensure user-supplied variables are sanitized with DOMPurify or use textContent / document.createElement for dynamic content."
-    },
-    {
-      "category": "Cross-Site Scripting (XSS)",
-      "test_id": "SEC-XSS-01",
-      "title": "DOM Sink Detected in js/advisories.js:202",
-      "severity": "MEDIUM",
-      "status": "FAILED",
-      "details": "Detected pattern: Direct innerHTML Assignment (XSS Sink) -> Line 202: `outputContainer.innerHTML = parseMarkdownSimple(advisoryText...`",
-      "remediation": "Ensure user-supplied variables are sanitized with DOMPurify or use textContent / document.createElement for dynamic content."
-    },
-    {
-      "category": "Security Headers & Meta",
-      "test_id": "SEC-HDR-01",
-      "title": "Explicit Charset Declaration (2026-09-03-ZAP-Report-.html)",
-      "severity": "LOW",
+      "title": "DOM XSS Sink Inspection",
+      "severity": "HIGH",
       "status": "PASSED",
-      "details": "2026-09-03-ZAP-Report-.html enforces explicit UTF-8 character encoding preventing UTF-7 XSS bypasses.",
-      "remediation": "Maintain UTF-8 encoding across all templates."
-    },
-    {
-      "category": "Client-side Security",
-      "test_id": "SEC-CLI-01",
-      "title": "Viewport Protection (2026-09-03-ZAP-Report-.html)",
-      "severity": "LOW",
-      "status": "PASSED",
-      "details": "2026-09-03-ZAP-Report-.html includes standard responsive viewport configuration.",
-      "remediation": "N/A"
+      "details": "No unsafe JavaScript execution sinks detected.",
+      "remediation": "Maintain safe DOM manipulation practices."
     },
     {
       "category": "Security Headers & Meta",
@@ -170,24 +116,6 @@
       "severity": "LOW",
       "status": "PASSED",
       "details": "advisories.html includes standard responsive viewport configuration.",
-      "remediation": "N/A"
-    },
-    {
-      "category": "Security Headers & Meta",
-      "test_id": "SEC-HDR-01",
-      "title": "Explicit Charset Declaration (campaign.html)",
-      "severity": "LOW",
-      "status": "PASSED",
-      "details": "campaign.html enforces explicit UTF-8 character encoding preventing UTF-7 XSS bypasses.",
-      "remediation": "Maintain UTF-8 encoding across all templates."
-    },
-    {
-      "category": "Client-side Security",
-      "test_id": "SEC-CLI-01",
-      "title": "Viewport Protection (campaign.html)",
-      "severity": "LOW",
-      "status": "PASSED",
-      "details": "campaign.html includes standard responsive viewport configuration.",
       "remediation": "N/A"
     },
     {

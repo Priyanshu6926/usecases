@@ -17,7 +17,7 @@ def calculate_temperature_anomaly(current_temp: float, baseline_temp: float) -> 
     return round(float(current_temp) - float(baseline_temp), 1)
 
 
-def classify_heatwave_risk(temp: float, anomaly: float) -> Dict[str, str]:
+def classify_heatwave_risk(temp: float, anomaly: float) -> Dict[str, Union[str, int]]:
     """
     Classifies heatwave risk level based on temperature and anomaly thresholds:
     - Extreme Alert: temp >= 43.0 or anomaly >= 4.5
@@ -93,6 +93,6 @@ def filter_telemetry_data(sensor_records: List[Dict[str, Any]], min_temp: float 
     for record in sensor_records:
         if "station_id" in record and "temperature" in record:
             temp = record["temperature"]
-            if isinstance(temp, (int, float)) and temp >= min_temp:
+            if isinstance(temp, (int, float)) and not isinstance(temp, bool) and temp >= min_temp:
                 valid_records.append(record)
     return valid_records

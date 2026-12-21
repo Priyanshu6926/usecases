@@ -144,10 +144,70 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+const ADVISORY_API_URL = 'http://127.0.0.1:8001/api/v1/advisory/generate';
+
+const STAKEHOLDER_MAP = {
+  farmers: 'agriculture',
+  health: 'urban_health',
+  municipal: 'municipal',
+  general: 'general'
+};
+
+const SEVERITY_TELEMETRY_MAP = {
+  extreme: { temperature: 44.5, relative_humidity: 55.0, baseline_temp: 38.0 },
+  severe: { temperature: 41.2, relative_humidity: 48.0, baseline_temp: 37.5 },
+  mild: { temperature: 38.0, relative_humidity: 42.0, baseline_temp: 36.5 }
+};
+
+/**
+ * Queries the decoupled FastAPI microservice when running locally,
+ * returning null if unavailable so the UI gracefully falls back to offline mode.
+ */
+async function fetchMicroserviceAdvisory(stakeholder, region, severity) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 1500);
+  const telemetry = SEVERITY_TELEMETRY_MAP[severity] || SEVERITY_TELEMETRY_MAP.mild;
+
+  try {
+    const response = await fetch(ADVISORY_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        region: region.toUpperCase(),
+        temperature: telemetry.temperature,
+        relative_humidity: telemetry.relative_humidity,
+        baseline_temp: telemetry.baseline_temp,
+        stakeholder_type: STAKEHOLDER_MAP[stakeholder] || 'general',
+        language: 'en'
+      })
+    });
+
+    if (!response.ok) return null;
+    const data = await response.json();
+    const lines = [
+      `### ${data.advisory_headline}`,
+      `**Region:** ${data.region} | **Risk:** ${data.metrics.risk_status} (Level ${data.metrics.risk_level})`,
+      `**Computed NOAA Heat Index:** ${data.metrics.heat_index_celsius}°C (Anomaly: +${data.metrics.anomaly_celsius}°C) | **Source:** FastAPI Microservice (${data.execution_time_ms}ms)`,
+      ''
+    ];
+    data.action_items.forEach((item, idx) => {
+      lines.push(`${idx + 1}. ${item}`);
+    });
+    lines.push('');
+    lines.push(`- ${data.disclaimer}`);
+    return lines.join('\n');
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 /**
  * Handles the advisory generation form submission.
  */
-function handleFormSubmit(e) {
+async function handleFormSubmit(e) {
   e.preventDefault();
 
   const stakeholder = document.getElementById('stakeholder').value;
@@ -155,22 +215,27 @@ function handleFormSubmit(e) {
   const severity = document.getElementById('severity').value;
   const generateBtn = document.getElementById('generate-btn');
 
-  // Load template
-  let advisoryText = advisoryTemplates[stakeholder]?.[severity] || 'Advisory template not found.';
-  advisoryText = advisoryText.replace('[REGION]', region.toUpperCase());
-
   // Show typing state
   const outputContainer = document.getElementById('advisory-output');
   const badgeContainer = document.getElementById('advisory-status-badge');
-  
+
   if (!outputContainer) return;
 
   // Disable button
   generateBtn.disabled = true;
   generateBtn.querySelector('span').textContent = 'Generating advisory...';
-  
+
+  // Try live FastAPI microservice first, fall back to offline template simulator
+  const liveAdvisory = await fetchMicroserviceAdvisory(stakeholder, region, severity);
+  let advisoryText = liveAdvisory;
+  if (!advisoryText) {
+    advisoryText = advisoryTemplates[stakeholder]?.[severity] || 'Advisory template not found.';
+    advisoryText = advisoryText.replace('[REGION]', region.toUpperCase());
+  }
+
   // Set status badge style
-  badgeContainer.textContent = severity.toUpperCase() + ' ALERT';
+  const modeSuffix = liveAdvisory ? ' (LIVE API)' : '';
+  badgeContainer.textContent = severity.toUpperCase() + ' ALERT' + modeSuffix;
   if (severity === 'extreme') {
     badgeContainer.className = 'region-detail-badge badge-extreme';
   } else if (severity === 'severe') {
@@ -179,27 +244,24 @@ function handleFormSubmit(e) {
     badgeContainer.className = 'region-detail-badge badge-low';
   }
 
-  // Clear output and add typing class
-  outputContainer.innerHTML = '';
+  // Clear output and add typing class safely
+  outputContainer.replaceChildren();
   outputContainer.classList.add('typing');
 
   // Simulate streaming text (typing animation)
   let index = 0;
-  // Increase character increment rate to speed up typing of long text blocks
   const speed = 10; // ms
-  const charsPerTick = 4; // type 4 characters at a time to look natural but fast
+  const charsPerTick = 4;
 
   function streamText() {
     if (index < advisoryText.length) {
       const nextChunk = advisoryText.substring(0, index + charsPerTick);
-      // Simple markdown preview parser for bold and lists in typing
-      outputContainer.innerHTML = parseMarkdownSimple(nextChunk);
+      renderMarkdownSafe(outputContainer, nextChunk);
       index += charsPerTick;
       outputContainer.scrollTop = outputContainer.scrollHeight;
       setTimeout(streamText, speed);
     } else {
-      // Completed typing
-      outputContainer.innerHTML = parseMarkdownSimple(advisoryText);
+      renderMarkdownSafe(outputContainer, advisoryText);
       outputContainer.classList.remove('typing');
       generateBtn.disabled = false;
       generateBtn.querySelector('span').textContent = 'Generate LLM Advisory';
@@ -210,32 +272,62 @@ function handleFormSubmit(e) {
 }
 
 /**
- * High-fidelity lightweight parser to turn basic markdown into stylized HTML in the output window.
+ * Appends inline text with **bold** spans safely using textContent (no innerHTML).
  */
-function parseMarkdownSimple(text) {
-  let html = text;
-  
-  // Escape HTML
-  html = html
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+function appendInlineFormatted(parent, text) {
+  const parts = text.split(/(\*\*.*?\*\*)/g);
+  parts.forEach(part => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
+      const strong = document.createElement('strong');
+      strong.style.color = '#ffffff';
+      strong.textContent = part.slice(2, -2);
+      parent.appendChild(strong);
+    } else if (part) {
+      parent.appendChild(document.createTextNode(part));
+    }
+  });
+}
 
-  // Bold headings (### Title)
-  html = html.replace(/^### (.*$)/gim, '<h4 style="font-size: 16px; color: #ffffff; margin: 16px 0 8px 0; border-left: 3px solid var(--accent-orange); padding-left: 10px;">$1</h4>');
-  
-  // Bold text (**text**)
-  html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="color: #ffffff;">$1</strong>');
+/**
+ * Safely renders basic markdown into DOM nodes without using innerHTML.
+ */
+function renderMarkdownSafe(container, text) {
+  container.replaceChildren();
+  const lines = text.split(/\r\n|\r|\n/);
 
-  // Bullet items (1. Text or - Text)
-  html = html.replace(/^\d+\.\s(.*$)/gim, '<div style="margin-left: 16px; margin-bottom: 8px; display: flex; gap: 8px;"><span style="color: var(--accent-orange); font-weight: bold;">•</span><span>$1</span></div>');
-  html = html.replace(/^-\s(.*$)/gim, '<div style="margin-left: 16px; margin-bottom: 8px; display: flex; gap: 8px;"><span style="color: var(--accent-cyan); font-weight: bold;">-</span><span>$1</span></div>');
-
-  // Convert line breaks to <br> (but not if already block tags)
-  html = html.replace(/(?:\r\n|\r|\n)/g, '<br>');
-
-  // Clean empty tags from double brs
-  html = html.replace(/(<br>){2,}/g, '<br><br>');
-
-  return html;
+  lines.forEach((line, idx) => {
+    if (line.startsWith('### ')) {
+      const h4 = document.createElement('h4');
+      h4.style.cssText = 'font-size: 16px; color: #ffffff; margin: 16px 0 8px 0; border-left: 3px solid var(--accent-orange); padding-left: 10px;';
+      h4.textContent = line.slice(4);
+      container.appendChild(h4);
+    } else if (/^\d+\.\s/.test(line)) {
+      const row = document.createElement('div');
+      row.style.cssText = 'margin-left: 16px; margin-bottom: 8px; display: flex; gap: 8px;';
+      const bullet = document.createElement('span');
+      bullet.style.cssText = 'color: var(--accent-orange); font-weight: bold;';
+      bullet.textContent = '•';
+      const content = document.createElement('span');
+      appendInlineFormatted(content, line.replace(/^\d+\.\s/, ''));
+      row.appendChild(bullet);
+      row.appendChild(content);
+      container.appendChild(row);
+    } else if (/^-\s/.test(line)) {
+      const row = document.createElement('div');
+      row.style.cssText = 'margin-left: 16px; margin-bottom: 8px; display: flex; gap: 8px;';
+      const bullet = document.createElement('span');
+      bullet.style.cssText = 'color: var(--accent-cyan); font-weight: bold;';
+      bullet.textContent = '-';
+      const content = document.createElement('span');
+      appendInlineFormatted(content, line.slice(2));
+      row.appendChild(bullet);
+      row.appendChild(content);
+      container.appendChild(row);
+    } else {
+      appendInlineFormatted(container, line);
+      if (idx < lines.length - 1) {
+        container.appendChild(document.createElement('br'));
+      }
+    }
+  });
 }

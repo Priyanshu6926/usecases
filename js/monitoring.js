@@ -89,21 +89,41 @@ function calculateHeatIndex(temp, humidity) {
   return index.toFixed(1);
 }
 
+function createEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function createMetricBox(iconClass, label, valueId, valueText) {
+  const box = createEl('div', 'metric-box');
+  const lbl = createEl('div', 'metric-box-lbl');
+  lbl.appendChild(createEl('i', iconClass));
+  lbl.appendChild(createEl('span', '', label));
+
+  const val = createEl('div', 'metric-box-val', valueText);
+  val.id = valueId;
+
+  box.appendChild(lbl);
+  box.appendChild(val);
+  return box;
+}
+
 /**
- * Renders the initial set of station cards.
+ * Renders the initial set of station cards safely without innerHTML sinks.
  */
 function renderStations() {
   const container = document.getElementById('aws-stations-container');
   if (!container) return;
 
-  container.innerHTML = ''; // Clear loading spinner
+  container.replaceChildren();
 
   awsStations.forEach(station => {
     const heatIndex = calculateHeatIndex(station.temp, station.humidity);
     const varianceColor = station.variance >= 0 ? 'var(--accent-red)' : 'var(--accent-cyan)';
     const varianceSign = station.variance > 0 ? '+' : '';
-    
-    // Check heat stress severity for glowing card borders
+
     let glowClass = '';
     if (station.temp > 42) {
       glowClass = 'border-glow-red';
@@ -111,58 +131,48 @@ function renderStations() {
       glowClass = 'border-glow-amber';
     }
 
-    const card = document.createElement('div');
-    card.className = `glass-card station-card ${glowClass}`;
+    const card = createEl('div', `glass-card station-card ${glowClass}`.trim());
     card.id = `card-${station.id}`;
     card.style.transition = 'all 0.5s ease';
 
-    card.innerHTML = `
-      <div class="station-card-header">
-        <div class="station-info">
-          <h3 id="name-${station.id}">${station.location}</h3>
-          <span>ID: ${station.id} | ${station.region}</span>
-        </div>
-        <div class="station-status-pill online">
-          <i class="fa-solid fa-circle-nodes"></i>
-          <span>${station.status}</span>
-        </div>
-      </div>
-      <div class="station-metrics-grid">
-        <div class="metric-box">
-          <div class="metric-box-lbl">
-            <i class="fa-solid fa-temperature-three-quarters"></i>
-            <span>Temp</span>
-          </div>
-          <div class="metric-box-val" id="temp-${station.id}">${station.temp.toFixed(1)}°C</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-box-lbl">
-            <i class="fa-solid fa-droplet"></i>
-            <span>Humidity</span>
-          </div>
-          <div class="metric-box-val" id="humidity-${station.id}">${station.humidity}%</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-box-lbl">
-            <i class="fa-solid fa-wind"></i>
-            <span>Wind Speed</span>
-          </div>
-          <div class="metric-box-val" id="wind-${station.id}">${station.windSpeed.toFixed(1)} km/h</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-box-lbl">
-            <i class="fa-solid fa-sun"></i>
-            <span>Heat Index</span>
-          </div>
-          <div class="metric-box-val" id="hi-${station.id}">${heatIndex}°C</div>
-        </div>
-      </div>
-      <div class="station-footer">
-        <span>Solar Rad: <strong id="solar-${station.id}">${station.solarRad} W/m²</strong></span>
-        <span>AI Dev: <strong id="var-${station.id}" style="color: ${varianceColor};">${varianceSign}${station.variance.toFixed(1)}°C</strong></span>
-      </div>
-    `;
+    const header = createEl('div', 'station-card-header');
+    const info = createEl('div', 'station-info');
+    const title = createEl('h3', '', station.location);
+    title.id = `name-${station.id}`;
+    info.appendChild(title);
+    info.appendChild(createEl('span', '', `ID: ${station.id} | ${station.region}`));
 
+    const pill = createEl('div', 'station-status-pill online');
+    pill.appendChild(createEl('i', 'fa-solid fa-circle-nodes'));
+    pill.appendChild(createEl('span', '', station.status));
+
+    header.appendChild(info);
+    header.appendChild(pill);
+
+    const grid = createEl('div', 'station-metrics-grid');
+    grid.appendChild(createMetricBox('fa-solid fa-temperature-three-quarters', 'Temp', `temp-${station.id}`, `${station.temp.toFixed(1)}°C`));
+    grid.appendChild(createMetricBox('fa-solid fa-droplet', 'Humidity', `humidity-${station.id}`, `${station.humidity}%`));
+    grid.appendChild(createMetricBox('fa-solid fa-wind', 'Wind Speed', `wind-${station.id}`, `${station.windSpeed.toFixed(1)} km/h`));
+    grid.appendChild(createMetricBox('fa-solid fa-sun', 'Heat Index', `hi-${station.id}`, `${heatIndex}°C`));
+
+    const footer = createEl('div', 'station-footer');
+    const solarSpan = createEl('span', '', 'Solar Rad: ');
+    const solarStrong = createEl('strong', '', `${station.solarRad} W/m²`);
+    solarStrong.id = `solar-${station.id}`;
+    solarSpan.appendChild(solarStrong);
+
+    const varSpan = createEl('span', '', 'AI Dev: ');
+    const varStrong = createEl('strong', '', `${varianceSign}${station.variance.toFixed(1)}°C`);
+    varStrong.id = `var-${station.id}`;
+    varStrong.style.color = varianceColor;
+    varSpan.appendChild(varStrong);
+
+    footer.appendChild(solarSpan);
+    footer.appendChild(varSpan);
+
+    card.appendChild(header);
+    card.appendChild(grid);
+    card.appendChild(footer);
     container.appendChild(card);
   });
 }
